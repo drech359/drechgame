@@ -155,4 +155,103 @@
 
     const CFG_KEY = "my_ai_cfg_v1";
     const messages = [
-      { role: "system", content: "Sen yardımcı ve kısa cevaplar veren bir yapay zeka as
+      { role: "system", content: "Sen yardımcı ve kısa cevaplar veren bir yapay zeka asistanısın." }
+    ];
+
+    function loadConfig() {
+      try {
+        const cfg = JSON.parse(localStorage.getItem(CFG_KEY) || "{}");
+        endpointInput.value = cfg.endpoint || "";
+        modelInput.value = cfg.model || "";
+        keyInput.value = cfg.key || "";
+        updateStatus(cfg);
+        return cfg;
+      } catch {
+        return {};
+      }
+    }
+
+    function updateStatus(cfg) {
+      if (cfg.endpoint && cfg.key) {
+        statusEl.textContent = `Bağlı: ${cfg.model || "varsayılan model"}`;
+      } else {
+        statusEl.textContent = "Demo modu aktif (API anahtarı girilmedi)";
+      }
+    }
+
+    document.getElementById("saveCfgBtn").addEventListener("click", () => {
+      const cfg = {
+        endpoint: endpointInput.value.trim(),
+        model: modelInput.value.trim(),
+        key: keyInput.value.trim()
+      };
+      localStorage.setItem(CFG_KEY, JSON.stringify(cfg));
+      updateStatus(cfg);
+    });
+
+    document.getElementById("clearBtn").addEventListener("click", () => {
+      messages.splice(1);
+      chatEl.innerHTML = '<div class="msg bot">Sohbet temizlendi.</div>';
+    });
+
+    function addBubble(text, role) {
+      const div = document.createElement("div");
+      div.className = `msg ${role}`;
+      div.textContent = text;
+      chatEl.appendChild(div);
+      chatEl.scrollTop = chatEl.scrollHeight;
+      return div;
+    }
+
+    async function askModel(cfg, userText) {
+      if (!cfg.endpoint || !cfg.key) {
+        await new Promise((r) => setTimeout(r, 350));
+        return `Demo yanıtı: "${userText}" mesajını aldım. Gerçek model bağlamak için yukarıya API endpoint, model ve key gir.`;
+      }
+
+      const res = await fetch(cfg.endpoint, {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          "Authorization": `Bearer ${cfg.key}`
+        },
+        body: JSON.stringify({
+          model: cfg.model || "gpt-4o-mini",
+          messages
+        })
+      });
+
+      if (!res.ok) {
+        const errText = await res.text();
+        throw new Error(`HTTP ${res.status}: ${errText.slice(0, 200)}`);
+      }
+
+      const data = await res.json();
+      return data.choices?.[0]?.message?.content ?? "Boş yanıt döndü.";
+    }
+
+    formEl.addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const text = promptEl.value.trim();
+      if (!text) return;
+
+      promptEl.value = "";
+      addBubble(text, "user");
+      messages.push({ role: "user", content: text });
+
+      const loading = addBubble("Düşünüyor...", "bot");
+      const cfg = loadConfig();
+
+      try {
+        const reply = await askModel(cfg, text);
+        loading.textContent = reply;
+        messages.push({ role: "assistant", content: reply });
+      } catch (err) {
+        loading.textContent = `Hata: ${err.message}`;
+      }
+    });
+
+    loadConfig();
+  </script>
+</body>
+</html>
