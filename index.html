@@ -1,0 +1,158 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Kendi Yapay Zekam</title>
+  <style>
+    :root {
+      --bg: #0f172a;
+      --panel: #1e293b;
+      --text: #f8fafc;
+      --muted: #94a3b8;
+      --accent: #38bdf8;
+      --user-bg: #0284c7;
+      --border: #334155;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: system-ui, -apple-system, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      display: flex;
+      justify-content: center;
+      min-height: 100vh;
+    }
+    .app {
+      width: 100%;
+      max-width: 820px;
+      display: flex;
+      flex-direction: column;
+      height: 100vh;
+      padding: 16px;
+      gap: 12px;
+    }
+    header {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 12px 16px;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      align-items: center;
+      justify-content: space-between;
+    }
+    header h1 {
+      margin: 0;
+      font-size: 1.05rem;
+    }
+    .settings {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      width: 100%;
+    }
+    input, button {
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      padding: 10px 12px;
+      font-size: 0.92rem;
+    }
+    input {
+      background: var(--bg);
+      color: var(--text);
+      flex: 1;
+      min-width: 180px;
+    }
+    button {
+      background: var(--accent);
+      color: #082f49;
+      font-weight: 600;
+      cursor: pointer;
+      border: none;
+    }
+    button.secondary {
+      background: transparent;
+      color: var(--text);
+      border: 1px solid var(--border);
+    }
+    #chat {
+      flex: 1;
+      overflow-y: auto;
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+    .msg {
+      max-width: 82%;
+      padding: 10px 14px;
+      border-radius: 12px;
+      line-height: 1.45;
+      white-space: pre-wrap;
+      word-break: break-word;
+    }
+    .msg.user {
+      align-self: flex-end;
+      background: var(--user-bg);
+    }
+    .msg.bot {
+      align-self: flex-start;
+      background: var(--bg);
+      border: 1px solid var(--border);
+    }
+    .meta {
+      font-size: 0.78rem;
+      color: var(--muted);
+    }
+    form {
+      display: flex;
+      gap: 8px;
+    }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <header>
+      <div>
+        <h1>Kendi Yapay Zekam</h1>
+        <div class="meta" id="status">Demo modu aktif (API anahtarı girilmedi)</div>
+      </div>
+      <button class="secondary" type="button" id="clearBtn">Temizle</button>
+
+      <div class="settings">
+        <input id="endpointInput" type="text" placeholder="API Endpoint (ör. https://api.openai.com/v1/chat/completions)" />
+        <input id="modelInput" type="text" placeholder="Model adı (ör. gpt-4o-mini)" />
+        <input id="keyInput" type="password" placeholder="API Key (sadece bu tarayıcıda saklanır)" />
+        <button class="secondary" type="button" id="saveCfgBtn">Kaydet</button>
+      </div>
+    </header>
+
+    <main id="chat">
+      <div class="msg bot">Selam! Burası arayüzün. Sağlayıcı API bilgini kaydedebilir ya da hiç uğraşmadan demo yanıtları test edebilirsin.</div>
+    </main>
+
+    <form id="composer">
+      <input id="promptInput" type="text" placeholder="Bir şeyler yaz..." autocomplete="off" required />
+      <button type="submit">Gönder</button>
+    </form>
+  </div>
+
+  <script>
+    const chatEl = document.getElementById("chat");
+    const formEl = document.getElementById("composer");
+    const promptEl = document.getElementById("promptInput");
+    const statusEl = document.getElementById("status");
+
+    const endpointInput = document.getElementById("endpointInput");
+    const modelInput = document.getElementById("modelInput");
+    const keyInput = document.getElementById("keyInput");
+
+    const CFG_KEY = "my_ai_cfg_v1";
+    const messages = [
+      { role: "system", content: "Sen yardımcı ve kısa cevaplar veren bir yapay zeka as
